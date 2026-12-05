@@ -45,7 +45,7 @@
   "type": "module",
   "dependencies": {
     "@hono/node-server": "^2.1.4",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "hono": "^4.13.13",
     "tsx": "^4.23.15"
   },
