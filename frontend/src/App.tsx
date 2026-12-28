@@ -11,6 +11,7 @@ import { useI18n } from './i18n';
 import { debugTokenSuffix, keepDebugToken } from './utils/debugToken';
 import { getPasskeyAssertion, isPasskeySupported, passkeyErrorMessage } from './utils/webauthn';
 import './App.css';
+import './styles/stitch.css';
 
 type AppView = 'graph' | 'account' | 'users' | 'sessions' | 'notifications' | 'auditLogs' | 'kinshipLabels' | 'settings' | 'data';
 type ThemeMode = 'light' | 'dark';

@@ -6,6 +6,7 @@ import { CreateUserModal } from './CreateUserModal';
 import { PageHeaderMenu } from './PageHeaderMenu';
 import { ResetUserPasswordModal } from './ResetUserPasswordModal';
 import { useI18n } from '../i18n';
+import { useDialog } from './DialogProvider';
 
 type UserManagementPageProps = {
   currentUser: AuthUser;
@@ -37,6 +38,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
   onLogout,
 }) => {
   const { t, locale } = useI18n();
+  const dialog = useDialog();
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -106,7 +108,12 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
   }, [t]);
 
   const handleDeleteUser = useCallback(async (user: ManagedUser) => {
-    const confirmed = window.confirm(t('userMgmt.deleteConfirm', { email: user.email || user.username }));
+    const confirmed = await dialog.confirm({
+      title: t('common.delete'),
+      message: t('userMgmt.deleteConfirm', { email: user.email || user.username }),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+    });
     if (!confirmed) return;
     setBusyUserId(user.id);
     setError(null);
@@ -119,7 +126,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
     } finally {
       setBusyUserId(null);
     }
-  }, [t]);
+  }, [dialog, t]);
 
   const handleResetPassword = useCallback(async (user: ManagedUser, password: string) => {
     setBusyUserId(user.id);

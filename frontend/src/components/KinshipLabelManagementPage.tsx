@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { AuthUser, KinshipLabel } from '../types';
 import { PageHeaderMenu } from './PageHeaderMenu';
 import { useI18n } from '../i18n';
+import { useDialog } from './DialogProvider';
 
 type KinshipLabelManagementPageProps = {
   currentUser: AuthUser;
@@ -67,6 +68,7 @@ export const KinshipLabelManagementPage: React.FC<KinshipLabelManagementPageProp
   onLogout,
 }) => {
   const { t, locale } = useI18n();
+  const dialog = useDialog();
   const [items, setItems] = useState<KinshipLabel[]>([]);
   const [drafts, setDrafts] = useState<Record<string, RowDraft>>({});
   const [loading, setLoading] = useState(true);
@@ -173,7 +175,11 @@ export const KinshipLabelManagementPage: React.FC<KinshipLabelManagementPageProp
   }, [drafts, items, makeKey, saveRow, t]);
 
   const handleResetRow = useCallback(async (row: KinshipLabel) => {
-    const confirmed = window.confirm(t('kinship.resetConfirm', { title: row.default_title }));
+    const confirmed = await dialog.confirm({
+      title: t('dialog.confirmTitle'),
+      message: t('kinship.resetConfirm', { title: row.default_title }),
+      tone: 'warning',
+    });
     if (!confirmed) return;
     const rowKey = makeKey(row);
     setBusyKey(rowKey);
@@ -189,10 +195,14 @@ export const KinshipLabelManagementPage: React.FC<KinshipLabelManagementPageProp
     } finally {
       setBusyKey(null);
     }
-  }, [makeKey, saveRow, t]);
+  }, [dialog, makeKey, saveRow, t]);
 
   const handleResetAll = useCallback(async () => {
-    const confirmed = window.confirm(t('kinship.resetAllConfirm'));
+    const confirmed = await dialog.confirm({
+      title: t('dialog.confirmDangerTitle'),
+      message: t('kinship.resetAllConfirm'),
+      tone: 'danger',
+    });
     if (!confirmed) return;
     setSavingAll(true);
     setError(null);
@@ -205,7 +215,7 @@ export const KinshipLabelManagementPage: React.FC<KinshipLabelManagementPageProp
     } finally {
       setSavingAll(false);
     }
-  }, [hydrateDrafts, t]);
+  }, [dialog, hydrateDrafts, t]);
 
   const stats = useMemo(() => {
     const customized = items.filter((row) => (

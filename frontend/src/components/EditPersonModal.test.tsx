@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../i18n';
+import { DialogProvider } from './DialogProvider';
 import type { Person } from '../types';
 import { EditPersonModal } from './EditPersonModal';
 
@@ -74,7 +75,6 @@ describe('EditPersonModal avatar upload', () => {
   });
 
   it('removes primary avatar when clicking remove primary button and submitting', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const onSubmit = vi.fn();
     const personWithAvatar: Person = {
       ...person,
@@ -92,18 +92,25 @@ describe('EditPersonModal avatar upload', () => {
 
     render(
       <I18nProvider>
-        <EditPersonModal
-          person={personWithAvatar}
-          onClose={vi.fn()}
-          onSubmit={onSubmit}
-        />
+        <DialogProvider>
+          <EditPersonModal
+            person={personWithAvatar}
+            onClose={vi.fn()}
+            onSubmit={onSubmit}
+          />
+        </DialogProvider>
       </I18nProvider>
     );
 
     const removeBtn = screen.getByRole('button', { name: 'Remove primary avatar' });
     fireEvent.click(removeBtn);
 
-    expect(screen.queryByRole('button', { name: 'Remove primary avatar' })).not.toBeInTheDocument();
+    const confirmDialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Remove primary avatar' })).not.toBeInTheDocument();
+    });
     expect(screen.getByText('Primary avatar marked for removal')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

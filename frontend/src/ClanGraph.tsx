@@ -43,6 +43,7 @@ import { getSurname, isEditableTarget } from './clanGraph/utils';
 import type { GraphSettings } from './graphSettings';
 import { createPersonSearchMatcher } from './utils/personSearch';
 import { useI18n } from './i18n';
+import { useDialog } from './components/DialogProvider';
 import 'reactflow/dist/style.css';
 
 const getRenderedEdgeType = (relationshipType: string, edgeLineStyle: GraphSettings['edgeLineStyle']) => {
@@ -310,6 +311,7 @@ export function ClanGraph({
   onLogout
 }: ClanGraphProps) {
   const { t } = useI18n();
+  const dialog = useDialog();
   const isReadOnly = Boolean(readOnly);
   const canManageUsers = Boolean(isAdmin);
   const {
@@ -3643,20 +3645,33 @@ export function ClanGraph({
         }}
         onCreateLayer={() => {
           if (!ensureEditable()) return;
-          const name = window.prompt(t('header.newLayer'));
-          if (!name || !name.trim()) return;
-          void createLayer(name.trim()).catch((error) => {
-            showToast(error instanceof Error ? error.message : t('graph.saveFailed'), 'warning');
+          void dialog.prompt({
+            title: t('header.newLayer'),
+            message: t('header.newLayer'),
+            placeholder: t('header.newLayer'),
+            required: true,
+            confirmLabel: t('header.newLayer'),
+          }).then((name) => {
+            if (!name || !name.trim()) return;
+            void createLayer(name.trim()).catch((error) => {
+              showToast(error instanceof Error ? error.message : t('graph.saveFailed'), 'warning');
+            });
           });
         }}
         onDeleteLayer={() => {
           if (!canManageUsers) return;
           const activeLayer = layers.find((layer) => layer.id === activeLayerId);
           if (!activeLayer) return;
-          const confirmed = window.confirm(t('header.deleteLayerConfirm', { name: activeLayer.name }));
-          if (!confirmed) return;
-          void deleteLayer(activeLayer.id).catch((error) => {
-            showToast(error instanceof Error ? error.message : t('graph.saveFailed'), 'warning');
+          void dialog.confirm({
+            title: t('header.deleteLayer'),
+            message: t('header.deleteLayerConfirm', { name: activeLayer.name }),
+            confirmLabel: t('common.delete'),
+            tone: 'danger',
+          }).then((confirmed) => {
+            if (!confirmed) return;
+            void deleteLayer(activeLayer.id).catch((error) => {
+              showToast(error instanceof Error ? error.message : t('graph.saveFailed'), 'warning');
+            });
           });
         }}
         readOnly={isReadOnly}

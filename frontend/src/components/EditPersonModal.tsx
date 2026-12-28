@@ -4,6 +4,7 @@ import { getGanzhiYear, getZodiacAnimal, getModernTimeRange, normalizeTraditiona
 import { api } from '../api';
 import { clampDay, composePartialDate, parsePartialDate } from '../utils/partialDate';
 import { useI18n } from '../i18n';
+import { useDialog } from './DialogProvider';
 
 export type EditPersonAvatarActions = {
   setPrimaryAvatarId?: string | null;
@@ -98,6 +99,7 @@ export const EditPersonModal: React.FC<EditPersonModalProps> = ({
   onInvite,
 }) => {
   const { t } = useI18n();
+  const dialog = useDialog();
   const [name, setName] = useState(person.name);
   const [isNameEditable, setIsNameEditable] = useState(false);
   const [englishName, setEnglishName] = useState(person.english_name || '');
@@ -489,12 +491,19 @@ export const EditPersonModal: React.FC<EditPersonModalProps> = ({
   const handleClose = useCallback(() => {
     if (isSaving) return;
     if (isDirty) {
-      const confirmClose = window.confirm(t('editPerson.unsavedConfirm'));
-      if (!confirmClose) return;
-      onUnsavedClose?.();
+      void dialog.confirm({
+        title: t('dialog.confirmTitle'),
+        message: t('editPerson.unsavedConfirm'),
+        tone: 'warning',
+      }).then((confirmClose) => {
+        if (!confirmClose) return;
+        onUnsavedClose?.();
+        onClose();
+      });
+      return;
     }
     onClose();
-  }, [isDirty, isSaving, onClose, onUnsavedClose, t]);
+  }, [dialog, isDirty, isSaving, onClose, onUnsavedClose, t]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -542,10 +551,16 @@ export const EditPersonModal: React.FC<EditPersonModalProps> = ({
 
   const handleUnlockNameEdit = useCallback(() => {
     if (isNameEditable) return;
-    const confirmed = window.confirm(t('editPerson.unlockConfirm'));
-    if (!confirmed) return;
-    setIsNameEditable(true);
-  }, [isNameEditable, t]);
+    void dialog.confirm({
+      title: t('editPerson.unlockName'),
+      message: t('editPerson.unlockConfirm'),
+      confirmLabel: t('editPerson.unlockName'),
+      tone: 'warning',
+    }).then((confirmed) => {
+      if (!confirmed) return;
+      setIsNameEditable(true);
+    });
+  }, [dialog, isNameEditable, t]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -883,16 +898,22 @@ export const EditPersonModal: React.FC<EditPersonModalProps> = ({
                         type="button"
                         className="btn-danger avatar-danger-btn"
                         onClick={() => {
-                          const confirmed = window.confirm(t('editPerson.removePrimaryConfirm'));
-                          if (!confirmed) return;
-                          if (activePrimaryAvatarId) {
-                            markAvatarForDelete(activePrimaryAvatarId);
-                          }
-                          setAvatarFile(null);
-                          setSelectedPrimaryAvatarId(null);
-                          setRemoveAvatar(true);
-                          setAvatarPreview(null);
-                          setAvatarImage(null);
+                          void dialog.confirm({
+                            title: t('editPerson.removePrimary'),
+                            message: t('editPerson.removePrimaryConfirm'),
+                            confirmLabel: t('common.delete'),
+                            tone: 'danger',
+                          }).then((confirmed) => {
+                            if (!confirmed) return;
+                            if (activePrimaryAvatarId) {
+                              markAvatarForDelete(activePrimaryAvatarId);
+                            }
+                            setAvatarFile(null);
+                            setSelectedPrimaryAvatarId(null);
+                            setRemoveAvatar(true);
+                            setAvatarPreview(null);
+                            setAvatarImage(null);
+                          });
                         }}
                       >
                         {t('editPerson.removePrimary')}

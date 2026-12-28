@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { AuthUser, NotificationItem, NotificationStatus, NotificationType } from '../types';
 import { PageHeaderMenu } from './PageHeaderMenu';
 import { useI18n } from '../i18n';
+import { useDialog } from './DialogProvider';
 
 type NotificationManagementPageProps = {
   currentUser: AuthUser;
@@ -49,6 +50,7 @@ export const NotificationManagementPage: React.FC<NotificationManagementPageProp
   onLogout,
 }) => {
   const { t, locale } = useI18n();
+  const dialog = useDialog();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -137,7 +139,12 @@ export const NotificationManagementPage: React.FC<NotificationManagementPageProp
   }, [filterStatus, loadNotifications, t]);
 
   const handleDelete = useCallback(async (notification: NotificationItem) => {
-    const confirmed = window.confirm(t('notification.deleteConfirm'));
+    const confirmed = await dialog.confirm({
+      title: t('common.delete'),
+      message: t('notification.deleteConfirm'),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+    });
     if (!confirmed) return;
 
     setBusyNotificationId(notification.id);
@@ -151,7 +158,7 @@ export const NotificationManagementPage: React.FC<NotificationManagementPageProp
     } finally {
       setBusyNotificationId(null);
     }
-  }, [loadNotifications, t]);
+  }, [dialog, loadNotifications, t]);
 
   const statusLabel: Record<NotificationStatus, string> = {
     pending: t('notification.pending'),

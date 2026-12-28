@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { AuthUser, NodeBackupPayload } from '../types';
 import { PageHeaderMenu } from './PageHeaderMenu';
 import { useI18n } from '../i18n';
+import { useDialog } from './DialogProvider';
 import {
   MIN_BACKUP_PASSPHRASE_LENGTH,
   decryptBackupPayload,
@@ -40,6 +41,7 @@ export const DataManagementPage: React.FC<DataManagementPageProps> = ({
   onLogout,
 }) => {
   const { t } = useI18n();
+  const dialog = useDialog();
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
@@ -139,7 +141,16 @@ export const DataManagementPage: React.FC<DataManagementPageProps> = ({
 
   const handleImportBackup = async () => {
     if (!backupFile) return;
-    const confirmationText = window.prompt(t('settings.importConfirm'));
+    const confirmationText = await dialog.prompt({
+      title: t('settings.import'),
+      message: t('settings.importConfirm'),
+      label: 'DELETE',
+      placeholder: 'DELETE',
+      requiredMatchText: 'DELETE',
+      matchErrorMessage: t('settings.importConfirmMismatch'),
+      confirmLabel: t('settings.import'),
+      tone: 'danger',
+    });
     if (confirmationText === null) return;
     if (confirmationText.trim() !== 'DELETE') {
       setBackupError(t('settings.importConfirmMismatch'));
@@ -250,8 +261,24 @@ export const DataManagementPage: React.FC<DataManagementPageProps> = ({
 
       {passphrasePrompt && (
         <div className="modal-overlay" onClick={() => closePassphrasePrompt(null)}>
-          <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <h2>{t('settings.backupPassphraseLabel')}</h2>
+          <div
+            className="modal stitch-dialog stitch-dialog--primary"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="backup-passphrase-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="stitch-dialog-head">
+              <h2 id="backup-passphrase-title">{t('settings.backupPassphraseLabel')}</h2>
+              <button
+                type="button"
+                className="stitch-dialog-close"
+                aria-label={t('common.cancel')}
+                onClick={() => closePassphrasePrompt(null)}
+              >
+                ×
+              </button>
+            </div>
             <form onSubmit={submitPassphrase}>
               <p className="name-lock-hint">
                 {passphrasePrompt.confirm

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import type { AuthUser, MfaStatus, PasskeyCredentialItem } from '../types';
 import { useI18n } from '../i18n';
+import { useDialog } from './DialogProvider';
 import {
   createPasskeyCredential,
   defaultPasskeyName,
@@ -35,6 +36,7 @@ export const MfaSettingsSection: React.FC<MfaSettingsSectionProps> = ({
   onNotice,
 }) => {
   const { t, locale } = useI18n();
+  const dialog = useDialog();
   const [mfaStatus, setMfaStatus] = useState<MfaStatus | null>(null);
   const [passkeys, setPasskeys] = useState<PasskeyCredentialItem[]>([]);
   const [mfaLoading, setMfaLoading] = useState(true);
@@ -146,7 +148,14 @@ export const MfaSettingsSection: React.FC<MfaSettingsSectionProps> = ({
       return;
     }
     const suggestedName = defaultPasskeyName();
-    const enteredName = window.prompt(t('account.passkeyNamePrompt'), suggestedName);
+    const enteredName = await dialog.prompt({
+      title: t('account.passkeyAdd'),
+      message: t('account.passkeyNamePrompt'),
+      defaultValue: suggestedName,
+      placeholder: suggestedName,
+      required: false,
+      confirmLabel: t('account.passkeyAdd'),
+    });
     if (enteredName === null) return;
     const passkeyName = encodePasskeyFriendlyName(enteredName);
     setPasskeyBusy(true);
@@ -163,13 +172,16 @@ export const MfaSettingsSection: React.FC<MfaSettingsSectionProps> = ({
     } finally {
       setPasskeyBusy(false);
     }
-  }, [loadMfaStatus, onError, onNotice, passkeySupported, t]);
+  }, [dialog, loadMfaStatus, onError, onNotice, passkeySupported, t]);
 
   const handleRenamePasskey = useCallback(async (passkey: PasskeyCredentialItem) => {
-    const nextName = window.prompt(
-      t('account.passkeyRenamePrompt'),
-      passkey.name || defaultPasskeyName(),
-    );
+    const nextName = await dialog.prompt({
+      title: t('account.passkeyRename'),
+      message: t('account.passkeyRenamePrompt'),
+      defaultValue: passkey.name || defaultPasskeyName(),
+      required: true,
+      confirmLabel: t('common.save'),
+    });
     if (nextName === null) return;
     const normalizedName = nextName.trim();
     if (!normalizedName) {
@@ -188,12 +200,17 @@ export const MfaSettingsSection: React.FC<MfaSettingsSectionProps> = ({
     } finally {
       setPasskeyBusy(false);
     }
-  }, [loadMfaStatus, onError, onNotice, t]);
+  }, [dialog, loadMfaStatus, onError, onNotice, t]);
 
   const handleDeletePasskey = useCallback(async (passkey: PasskeyCredentialItem) => {
-    const confirmed = window.confirm(t('account.passkeyDeleteConfirm', {
-      name: passkey.name || passkey.credential_id.slice(0, 8),
-    }));
+    const confirmed = await dialog.confirm({
+      title: t('account.passkeyDelete'),
+      message: t('account.passkeyDeleteConfirm', {
+        name: passkey.name || passkey.credential_id.slice(0, 8),
+      }),
+      confirmLabel: t('common.delete'),
+      tone: 'danger',
+    });
     if (!confirmed) return;
     setPasskeyBusy(true);
     onError(null);
@@ -207,7 +224,7 @@ export const MfaSettingsSection: React.FC<MfaSettingsSectionProps> = ({
     } finally {
       setPasskeyBusy(false);
     }
-  }, [loadMfaStatus, onError, onNotice, t]);
+  }, [dialog, loadMfaStatus, onError, onNotice, t]);
 
   const describePasskey = (passkey: PasskeyCredentialItem) => {
     const parts = [

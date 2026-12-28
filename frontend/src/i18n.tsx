@@ -658,6 +658,12 @@ const MESSAGES: Record<Language, Record<string, string>> = {
     'graph.saveFailed': '儲存失敗',
 
     'personNode.born': '生',
+
+    'dialog.confirm': '確認',
+    'dialog.confirmTitle': '請確認操作',
+    'dialog.confirmDangerTitle': '確認執行此操作',
+    'dialog.requiredError': '請輸入內容',
+    'dialog.matchError': '請輸入 {text} 以確認',
   },
   en: {
     'common.cancel': 'Cancel',
@@ -1312,6 +1318,12 @@ const MESSAGES: Record<Language, Record<string, string>> = {
     'graph.saveFailed': 'Save failed',
 
     'personNode.born': 'Born',
+
+    'dialog.confirm': 'Confirm',
+    'dialog.confirmTitle': 'Confirm action',
+    'dialog.confirmDangerTitle': 'Confirm destructive action',
+    'dialog.requiredError': 'Please enter a value',
+    'dialog.matchError': 'Type {text} to confirm',
   },
 };
 

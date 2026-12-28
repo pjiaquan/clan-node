@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { AuthSession, AuthUser } from '../types';
 import { PageHeaderMenu } from './PageHeaderMenu';
 import { useI18n } from '../i18n';
+import { useDialog } from './DialogProvider';
 
 type SessionManagementPageProps = {
   currentUser: AuthUser;
@@ -54,6 +55,7 @@ export const SessionManagementPage: React.FC<SessionManagementPageProps> = ({
   onLogout,
 }) => {
   const { t, locale } = useI18n();
+  const dialog = useDialog();
   const [sessions, setSessions] = useState<AuthSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -91,7 +93,12 @@ export const SessionManagementPage: React.FC<SessionManagementPageProps> = ({
   }, [sessions]);
 
   const handleRevokeSession = useCallback(async (session: AuthSession) => {
-    const confirmed = window.confirm(t('session.revokeConfirm', { device: session.device_label }));
+    const confirmed = await dialog.confirm({
+      title: t('session.revoke'),
+      message: t('session.revokeConfirm', { device: session.device_label }),
+      confirmLabel: t('session.revoke'),
+      tone: 'danger',
+    });
     if (!confirmed) return;
 
     setBusySessionId(session.id);
@@ -108,10 +115,15 @@ export const SessionManagementPage: React.FC<SessionManagementPageProps> = ({
     } finally {
       setBusySessionId(null);
     }
-  }, [onLogout, t]);
+  }, [dialog, onLogout, t]);
 
   const handleRevokeOthers = useCallback(async () => {
-    const confirmed = window.confirm(t('session.revokeOthersConfirm'));
+    const confirmed = await dialog.confirm({
+      title: t('session.signOutOthers'),
+      message: t('session.revokeOthersConfirm'),
+      confirmLabel: t('session.signOutOthers'),
+      tone: 'danger',
+    });
     if (!confirmed) return;
     setRevokingOthers(true);
     setError(null);
@@ -123,7 +135,7 @@ export const SessionManagementPage: React.FC<SessionManagementPageProps> = ({
     } finally {
       setRevokingOthers(false);
     }
-  }, [loadSessions, t]);
+  }, [dialog, loadSessions, t]);
 
   return (
     <div className="session-page">
